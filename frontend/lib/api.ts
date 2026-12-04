@@ -206,9 +206,15 @@ export interface SwimSiteStats {
   total: number;
 }
 
+// revalidate = 0 bypasses Next's fetch cache. Use it for freshness-sensitive
+// data: with stale-while-revalidate and little traffic, the first visitor after
+// a quiet hour would otherwise see hour-old numbers.
 async function getJSON<T>(path: string, fallback: T, revalidate: number): Promise<T> {
   try {
-    const res = await fetch(`${API_URL}${path}`, { next: { revalidate } });
+    const res = await fetch(
+      `${API_URL}${path}`,
+      revalidate === 0 ? { cache: "no-store" } : { next: { revalidate } },
+    );
     if (!res.ok) return fallback;
     return (await res.json()) as T;
   } catch {
@@ -217,7 +223,7 @@ async function getJSON<T>(path: string, fallback: T, revalidate: number): Promis
 }
 
 export const getRecentStats = () =>
-  getJSON<RecentStats | null>("/api/stats/recent", null, 60);
+  getJSON<RecentStats | null>("/api/stats/recent", null, 0);
 
 export const getTrends = (period: "week" | "month" = "week") =>
   getJSON<TrendPoint[]>(`/api/trends?period=${period}`, [], 600);
