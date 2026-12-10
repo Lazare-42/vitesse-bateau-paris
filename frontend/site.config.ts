@@ -32,6 +32,10 @@ function parseZones(s: string | undefined, fallback: SubZone[]): SubZone[] {
 }
 
 export const SITE = {
+  // Limite (km/h) des bateaux de plaisance de moins de 20 m si elle diffère de
+  // la limite générale (Paris : 18). Vide = limite unique.
+  pleasureLimitKmh: Number(process.env.NEXT_PUBLIC_PLEASURE_LIMIT_KMH) || 0,
+
   // Titre affiché sur la page d'accueil et dans le <title>.
   name: process.env.NEXT_PUBLIC_SITE_NAME || "Vitesse Bateau Paris",
 

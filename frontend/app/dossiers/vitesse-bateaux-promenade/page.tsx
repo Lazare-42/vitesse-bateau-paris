@@ -9,17 +9,17 @@ export const revalidate = 3600;
 
 const API_URL = process.env.API_URL || "http://localhost:8092";
 
-const title = `À quelle vitesse vont les bateaux-mouches sur la ${SITE.river} ?`;
-const description = `Vitesse réelle et limite légale des bateaux-mouches sur la ${SITE.river} à ${SITE.city} : la règle des ${SITE.speedLimitKmh} km/h, ce que montrent les données AIS, et le classement des bateaux qui dépassent.`;
+const title = `À quelle vitesse vont les bateaux de promenade sur la ${SITE.river} ?`;
+const description = `Vitesse réelle et limite légale des bateaux de promenade à passagers sur la ${SITE.river} à ${SITE.city} : la règle des ${SITE.speedLimitKmh} km/h, ce que montrent les données AIS, et le classement des bateaux qui dépassent.`;
 
 export const metadata: Metadata = {
   title,
   description,
-  alternates: { canonical: "/dossiers/vitesse-bateaux-mouches" },
+  alternates: { canonical: "/dossiers/vitesse-bateaux-promenade" },
   openGraph: {
     title,
     description,
-    url: "/dossiers/vitesse-bateaux-mouches",
+    url: "/dossiers/vitesse-bateaux-promenade",
     type: "article",
   },
 };
@@ -45,15 +45,15 @@ async function getStats(): Promise<Stats | null> {
 // Evergreen Q&A — no live figures baked in, so the rich result never goes stale.
 const faq = [
   {
-    q: `Quelle est la vitesse maximale autorisée pour les bateaux-mouches sur la ${SITE.river} à ${SITE.city} ?`,
-    a: `La vitesse est limitée à ${SITE.speedLimitKmh} km/h (environ ${SPEED_LIMIT_KNOTS.toFixed(1)} nœuds) dans la traversée de ${SITE.city}, en application de l'arrêté du 22 novembre 1993 portant règlement particulier de police de la navigation. La même limite s'applique à tous les bateaux, pas seulement aux bateaux-mouches.`,
+    q: `Quelle est la vitesse maximale autorisée pour les bateaux à passagers sur la ${SITE.river} à ${SITE.city} ?`,
+    a: `La vitesse par rapport au fond est limitée à ${SITE.speedLimitKmh} km/h (environ ${SPEED_LIMIT_KNOTS.toFixed(1)} nœuds) dans la traversée de ${SITE.city} pour les bateaux de commerce, quelle que soit leur longueur, et pour les bateaux de plaisance de 20 m et plus (règlement particulier de police de la navigation Seine–Yonne, article 8).${SITE.pleasureLimitKmh ? ` Les bateaux de plaisance de moins de 20 m sont limités à ${SITE.pleasureLimitKmh} km/h.` : ""}`,
   },
   {
-    q: `À quelle vitesse vont réellement les bateaux-mouches ?`,
-    a: `En croisière touristique, les bateaux-mouches naviguent normalement autour de la limite. Mais nos relevés AIS montrent que des dépassements surviennent régulièrement. Le classement des excès et les pages par bateau donnent la vitesse maximale relevée pour chaque navire.`,
+    q: `À quelle vitesse vont réellement les bateaux de promenade ?`,
+    a: `En croisière touristique, les bateaux de promenade naviguent normalement autour de la limite. Mais nos relevés AIS montrent que des dépassements surviennent régulièrement. Le classement des excès et les pages par bateau donnent la vitesse maximale relevée pour chaque navire.`,
   },
   {
-    q: `Les bateaux-mouches respectent-ils la limite de vitesse ?`,
+    q: `Les bateaux à passagers respectent-ils la limite de vitesse ?`,
     a: `La plupart du temps, oui. Mais tous types confondus (bateaux à passagers, péniches de fret, vedettes de service), des dépassements de la limite de ${SITE.speedLimitKmh} km/h sont enregistrés chaque jour. Les chiffres ci-dessus, issus des données AIS publiques, le quantifient.`,
   },
   {
@@ -66,7 +66,7 @@ const faq = [
   },
 ];
 
-export default async function DossierBateauxMouchesPage() {
+export default async function DossierBateauxPromenadePage() {
   const stats = await getStats();
 
   const breadcrumb = {
@@ -77,7 +77,7 @@ export default async function DossierBateauxMouchesPage() {
       {
         "@type": "ListItem",
         position: 2,
-        name: "Vitesse des bateaux-mouches",
+        name: "Vitesse des bateaux de promenade",
       },
     ],
   };
@@ -100,7 +100,7 @@ export default async function DossierBateauxMouchesPage() {
     inLanguage: "fr-FR",
     author: { "@type": "Person", name: "Lazare Rossillon" },
     publisher: { "@type": "Organization", name: SITE.name, url: SITE.url },
-    mainEntityOfPage: `${SITE.url}/dossiers/vitesse-bateaux-mouches`,
+    mainEntityOfPage: `${SITE.url}/dossiers/vitesse-bateaux-promenade`,
   };
 
   return (
@@ -112,15 +112,15 @@ export default async function DossierBateauxMouchesPage() {
           Accueil
         </Link>
         <span className="mx-1.5">/</span>
-        <span className="text-foreground">Vitesse des bateaux-mouches</span>
+        <span className="text-foreground">Vitesse des bateaux de promenade</span>
       </nav>
 
       <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
 
       <div className="mt-6 space-y-6 text-sm leading-relaxed text-muted-foreground">
         <p>
-          Les <strong className="text-foreground">bateaux-mouches</strong> et
-          autres bateaux à passagers qui sillonnent la {SITE.river} à {SITE.city}{" "}
+          Les <strong className="text-foreground">bateaux de promenade</strong>{" "}
+          et autres bateaux à passagers qui sillonnent la {SITE.river} à {SITE.city}{" "}
           sont soumis, comme tous les bateaux, à une limite de vitesse stricte.
           Cette page explique quelle est cette limite, à quelle vitesse les
           bateaux naviguent réellement d&apos;après les données AIS publiques, et
@@ -136,21 +136,23 @@ export default async function DossierBateauxMouchesPage() {
             <strong className="text-foreground">
               {SITE.speedLimitKmh} km/h ({SPEED_LIMIT_KNOTS.toFixed(1)} nœuds)
             </strong>
-            , fixée par l&apos;
+            {" "}par rapport au fond, fixée par l&apos;article 8 du{" "}
             <a
-              href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000363059/"
+              href="https://www.vnf.fr/vnf/app/uploads/2025/10/RPP-n%C2%B0-2-Seine-%E2%80%93-Yonne-version-consolidee-au-14-octobre-2025.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:text-foreground transition-colors"
             >
-              arrêté du 22 novembre 1993
-            </a>{" "}
-            portant règlement particulier de police de la navigation sur le
-            réseau fluvial de la Ville de Paris. Elle vise à protéger les berges,
-            les ouvrages d&apos;art et les autres usagers de la voie d&apos;eau.
-            Elle s&apos;applique à <strong className="text-foreground">tous</strong>{" "}
-            les bateaux — bateaux-mouches, vedettes, péniches de fret comme
-            navires de service.
+              règlement particulier de police de la navigation Seine–Yonne
+            </a>
+            . Elle s&apos;applique aux bateaux de commerce de toutes longueurs
+            (bateaux à passagers, vedettes, péniches de fret) et aux bateaux de
+            plaisance de 20 m et plus.
+            {SITE.pleasureLimitKmh
+              ? ` Les bateaux de plaisance de moins de 20 m ont droit à ${SITE.pleasureLimitKmh} km/h.`
+              : ""}{" "}
+            Elle vise à protéger les berges, les ouvrages d&apos;art et les
+            autres usagers de la voie d&apos;eau.
           </p>
         </section>
 
@@ -159,7 +161,7 @@ export default async function DossierBateauxMouchesPage() {
             À quelle vitesse vont-ils vraiment ?
           </h2>
           <p>
-            En croisière touristique, un bateau-mouche navigue normalement autour
+            En croisière touristique, un bateau de promenade navigue normalement autour
             de la limite. Mais en mesurant en continu la vitesse fond (SOG) émise
             par les transpondeurs AIS, on observe des dépassements réguliers,
             tous types de bateaux confondus.
@@ -207,16 +209,16 @@ export default async function DossierBateauxMouchesPage() {
 
         <section>
           <h2 className="mb-2 text-base font-semibold text-foreground">
-            Tous les bateaux rapides ne sont pas des bateaux-mouches
+            Tous les bateaux rapides ne sont pas des bateaux à passagers
           </h2>
           <p>
-            Important : le terme « bateau-mouche » désigne les bateaux de
-            promenade à passagers. Or beaucoup de bateaux suivis ici sont des{" "}
+            Beaucoup de bateaux suivis ici sont des{" "}
             <strong className="text-foreground">péniches de fret</strong>, des{" "}
             vedettes de service (police fluviale, pompiers, VNF) ou des
             plaisanciers. Nous n&apos;étiquetons un bateau comme « bateau à
-            passagers » que lorsque son type AIS le confirme. Le site applique une
-            règle unique à tout le monde : {SITE.speedLimitKmh} km/h.
+            passagers » que lorsque son type AIS le confirme. « Bateaux-Mouches »
+            est une marque déposée de la Compagnie des Bateaux-Mouches : nous ne
+            l&apos;employons que pour désigner cette compagnie.
           </p>
         </section>
 

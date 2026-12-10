@@ -120,6 +120,12 @@ CREATE TABLE IF NOT EXISTS page_views (
 
 -- Daily mean river flow (m3/s) from Hub'Eau, station configured in
 -- [river] hubeau_station. Used to put downstream speeds in context.
+-- meta: small key/value store for derived-data versions.
+CREATE TABLE IF NOT EXISTS meta (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS river_flow (
     day   DATE PRIMARY KEY,
     q_m3s DOUBLE PRECISION NOT NULL

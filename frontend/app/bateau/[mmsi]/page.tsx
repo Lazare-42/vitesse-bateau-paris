@@ -174,7 +174,7 @@ export default async function BateauPage({ params }: Params) {
       <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
         <strong className="text-foreground">{name}</strong>
         {passenger
-          ? ", un bateau à passagers (bateau-mouche ou vedette),"
+          ? ", un bateau à passagers,"
           : ""}{" "}
         a été enregistré{" "}
         <strong className="text-foreground">{o.infraction_count}</strong> fois en

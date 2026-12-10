@@ -28,9 +28,16 @@ const exemptVesselSQL = `(COALESCE(v.exempt, FALSE)
 // in Paris. These are AIS/GPS glitches, not records. Requires `i` and `v`.
 const implausibleSQL = `(COALESCE(v.length_m, 0) >= 20 AND i.max_speed_knots > 16.2)`
 
+// pleasureSQL matches boats we treat as private pleasure craft under 20 m:
+// known length under 20 m and an AIS type that does not declare commercial
+// use (unknown, sailing, pleasure, "other"). Requires `v`.
+const pleasureSQL = `(COALESCE(v.length_m, 0) > 0 AND v.length_m < 20
+  AND (COALESCE(v.ship_type, 0) IN (0, 36, 37) OR v.ship_type BETWEEN 90 AND 99)
+  AND COALESCE(v.type_text, '') !~* '^(cargo|tanker|tug|dredging|passenger)')`
+
 // categorySQL buckets vessels so rankings compare like with like.
 //
-//	passagers: passenger boats of 20 m+ (bateaux-mouches, vedettes, Batobus)
+//	passagers: passenger boats of 20 m+ (tour boats, vedettes, Batobus)
 //	petits:    boats under 20 m (private hire, pleasure, RIBs)
 //	fret:      cargo, tankers, tugs, dredgers
 //	autres:    everything else / unknown
@@ -42,15 +49,48 @@ const categorySQL = `(CASE
   ELSE 'autres' END)`
 
 // publicFilter is the WHERE fragment for every infraction shown or counted
-// publicly: sustained, not an exempt vessel, not an implausible reading, and
-// (when configured) starting inside the legal zone where the limit applies.
+// publicly: sustained, not an exempt vessel, not an implausible reading, not
+// a pleasure boat under 20 m that stayed within its 18 km/h limit, and (when
+// configured) starting inside the legal zone where the limit applies.
 // Requires `i` and `v` (vessels LEFT JOINed).
 func (s *Store) publicFilter() string {
-	f := sustainedFilter + ` AND NOT ` + exemptVesselSQL + ` AND NOT ` + implausibleSQL
-	if z := s.legalZone; z != [4]float64{} {
-		f += fmt.Sprintf(` AND i.start_lat BETWEEN %f AND %f AND i.start_lon BETWEEN %f AND %f`, z[0], z[2], z[1], z[3])
+	return sustainedFilter + ` AND NOT ` + exemptVesselSQL + ` AND NOT ` + implausibleSQL +
+		s.pleasureExemptSQL() + ` AND ` + s.zoneSQL("i.start_lat", "i.start_lon")
+}
+
+// pleasureExemptSQL drops infractions by pleasure boats under 20 m that stayed
+// within their own, higher limit (empty when no such limit is configured).
+func (s *Store) pleasureExemptSQL() string {
+	if s.pleasureLimitKnots <= s.speedLimitKnots {
+		return ""
 	}
-	return f
+	return fmt.Sprintf(` AND NOT (%s AND i.max_speed_knots <= %g)`, pleasureSQL, s.pleasureLimitKnots)
+}
+
+// zoneSQL restricts a lat/lon pair to the legal zone (TRUE when unset).
+func (s *Store) zoneSQL(lat, lon string) string {
+	z := s.legalZone
+	if z == [4]float64{} {
+		return "TRUE"
+	}
+	return fmt.Sprintf(`(%s BETWEEN %f AND %f AND %s BETWEEN %f AND %f)`, lat, z[0], z[2], lon, z[1], z[3])
+}
+
+// InLegalZone reports whether a position is inside the legal zone.
+func (s *Store) InLegalZone(lat, lon float64) bool {
+	z := s.legalZone
+	if z == [4]float64{} {
+		return true
+	}
+	return lat >= z[0] && lat <= z[2] && lon >= z[1] && lon <= z[3]
+}
+
+// vesselLimitSQL is the speed limit in knots for vessel `v`.
+func (s *Store) vesselLimitSQL() string {
+	if s.pleasureLimitKnots <= s.speedLimitKnots {
+		return fmt.Sprintf(`%g`, s.speedLimitKnots)
+	}
+	return fmt.Sprintf(`(CASE WHEN %s THEN %g ELSE %g END)`, pleasureSQL, s.pleasureLimitKnots, s.speedLimitKnots)
 }
 
 // presenceCTE computes per-vessel total time-in-zone (seconds) by summing
@@ -58,7 +98,8 @@ func (s *Store) publicFilter() string {
 // the vessel leaving the zone and are excluded. Subsample of 1 ping per 5 min
 // means typical gap is ~5 min; in-infraction pings are full-rate so they
 // contribute too. Used as the denominator for excess_time_ratio.
-const presenceCTE = `
+func (s *Store) presenceCTE() string {
+	return `
 presence AS (
   SELECT mmsi,
          SUM(EXTRACT(EPOCH FROM gap)) AS time_in_zone_seconds
@@ -66,15 +107,20 @@ presence AS (
     SELECT mmsi,
            received_at - LAG(received_at) OVER (PARTITION BY mmsi ORDER BY received_at) AS gap
     FROM positions
+    WHERE ` + s.zoneSQL("latitude", "longitude") + `
   ) g
   WHERE gap IS NOT NULL AND gap < INTERVAL '15 minutes'
   GROUP BY mmsi
 )`
+}
 
 type Store struct {
 	db *sql.DB
 	// legalZone [sw_lat, sw_lon, ne_lat, ne_lon]; zero value = no clipping.
 	legalZone [4]float64
+	// pleasureLimitKnots: limit for pleasure boats under 20 m when higher than
+	// the general one (Paris: 18 km/h, RPP Seine-Yonne art. 8). 0 = none.
+	pleasureLimitKnots float64
 	// speedLimitKnots is the limit used for boat_days.n_over.
 	speedLimitKnots float64
 }
@@ -85,6 +131,9 @@ func (s *Store) SetSpeedLimit(knots float64) { s.speedLimitKnots = knots }
 // SetLegalZone restricts public infraction queries to infractions starting
 // inside the given box (the area where the speed limit legally applies).
 func (s *Store) SetLegalZone(z [4]float64) { s.legalZone = z }
+
+// SetPleasureLimit sets the limit (knots) for pleasure boats under 20 m.
+func (s *Store) SetPleasureLimit(knots float64) { s.pleasureLimitKnots = knots }
 
 type Vessel struct {
 	MMSI          int        `json:"mmsi"`
@@ -272,7 +321,7 @@ func (s *Store) InsertInfraction(ctx context.Context, inf *Infraction) error {
 
 func (s *Store) TopOffenders(ctx context.Context, limit int) ([]Offender, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		WITH `+presenceCTE+`
+		WITH `+s.presenceCTE()+`
 		SELECT i.mmsi,
 		       COALESCE(NULLIF(v.name, ''), MAX(i.vessel_name), '') as vessel_name,
 		       COALESCE(v.photo_thumb_url, '') as photo_thumb_url,
@@ -328,7 +377,7 @@ func (s *Store) OffenderDetail(ctx context.Context, mmsi int) (*Offender, []Infr
 		  SELECT SUM(EXTRACT(EPOCH FROM gap)) AS time_in_zone_seconds
 		  FROM (
 		    SELECT received_at - LAG(received_at) OVER (ORDER BY received_at) AS gap
-		    FROM positions WHERE mmsi = $1
+		    FROM positions WHERE mmsi = $1 AND `+s.zoneSQL("latitude", "longitude")+`
 		  ) g
 		  WHERE gap IS NOT NULL AND gap < INTERVAL '15 minutes'
 		)
@@ -460,7 +509,8 @@ func (s *Store) RecentInfractions(ctx context.Context, limit, sinceHours int) ([
 func (s *Store) GetStats(ctx context.Context) (*Stats, error) {
 	st := &Stats{}
 
-	err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM vessels`).Scan(&st.TotalVesselsTracked)
+	// Vessels seen moving inside the legal zone (the reception area is wider).
+	err := s.db.QueryRowContext(ctx, `SELECT COUNT(DISTINCT mmsi) FROM boat_days`).Scan(&st.TotalVesselsTracked)
 	if err != nil {
 		return nil, err
 	}
@@ -565,6 +615,7 @@ func (s *Store) LivePositions(ctx context.Context, sinceMinutes int) ([]LivePosi
 		FROM positions p
 		LEFT JOIN vessels v ON p.mmsi = v.mmsi
 		WHERE p.received_at >= NOW() - make_interval(mins => $1)
+		  AND `+s.zoneSQL("p.latitude", "p.longitude")+`
 		ORDER BY p.mmsi, p.received_at DESC
 	`, sinceMinutes)
 	if err != nil {

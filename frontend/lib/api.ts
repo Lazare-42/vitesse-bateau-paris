@@ -55,9 +55,9 @@ export interface OffenderDetail {
 }
 
 // True only when the enriched type marks a passenger vessel — the category
-// that includes bateaux-mouches and vedettes. Cargo péniches, tugs, service
-// craft, etc. return false, so we never mislabel a freight barge as a
-// bateau-mouche. Conservative: matches only an explicit "passenger" type.
+// (tour boats, vedettes). Cargo péniches, tugs, service craft, etc. return
+// false, so we never mislabel a freight barge as a passenger boat.
+// Conservative: matches only an explicit "passenger" type.
 export function isPassengerVessel(typeText?: string): boolean {
   return !!typeText && /passenger|passager/i.test(typeText);
 }

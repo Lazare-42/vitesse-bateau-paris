@@ -28,6 +28,7 @@
           # Date the site went public (YYYY-MM-DD) — drawn as a marker on the
           # trend charts. Empty = no marker.
           NEXT_PUBLIC_LAUNCH_DATE = "";
+          NEXT_PUBLIC_PLEASURE_LIMIT_KMH = "18";
         };
         marne = {
           API_URL = "http://127.0.0.1:8094";
@@ -47,6 +48,7 @@
             { name = "Bonneuil"; bounds = [ [ 48.770 2.445 ] [ 48.795 2.490 ] ]; }
           ];
           NEXT_PUBLIC_LAUNCH_DATE = "";
+          NEXT_PUBLIC_PLEASURE_LIMIT_KMH = "";
         };
       };
 

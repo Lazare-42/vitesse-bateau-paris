@@ -68,6 +68,7 @@ func main() {
 		legal = cfg.AIS.BBox
 	}
 	st.SetLegalZone(legal)
+	st.SetPleasureLimit(cfg.AIS.PleasureLimitKnots)
 	var swim []store.SwimSite
 	for _, s := range cfg.River.SwimSites {
 		swim = append(swim, store.SwimSite{Name: s.Name, Lat: s.Lat, Lon: s.Lon})

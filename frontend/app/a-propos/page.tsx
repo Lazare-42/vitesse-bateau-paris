@@ -7,7 +7,7 @@ import { BASE_PATH, SITE } from "@/site.config";
 const faq = [
   {
     q: "Quels bateaux sont inclus dans le suivi ?",
-    a: `Tous les bateaux qui émettent en AIS dans la zone de la ${SITE.river} à ${SITE.city} : bateaux à passagers (bateaux-mouches, vedettes), péniches de fret, vedettes de service et plaisanciers. Aucun filtrage par compagnie n'est appliqué ; seuls les bateaux militaires, de police ou de secours sont exclus des classements.`,
+    a: `Tous les bateaux qui émettent en AIS dans la zone de la ${SITE.river} à ${SITE.city} : bateaux à passagers (bateaux de promenade, vedettes), péniches de fret, vedettes de service et plaisanciers. Aucun filtrage par compagnie n'est appliqué ; seuls les bateaux militaires, de police ou de secours sont exclus des classements.`,
   },
   {
     q: "Les petites embarcations sont-elles visibles ?",
@@ -53,24 +53,34 @@ export default function AProposPage() {
             La limite de vitesse
           </h2>
           <p>
-            La vitesse maximale autorisée sur la Seine à Paris est de{" "}
-            <strong className="text-foreground">
-              12 km/h (6,5 nœuds)
-            </strong>{" "}
-            dans les zones de navigation les plus centrales. Cette limite est
-            fixée par l&apos;
+            Sur la Seine dans Paris, entre les ponts amont et aval du
+            périphérique, la vitesse par rapport au fond est limitée à{" "}
+            <strong className="text-foreground">12 km/h (6,5 nœuds)</strong>{" "}
+            pour les bateaux de commerce de toutes longueurs et les bateaux de
+            plaisance de 20 m et plus, et à{" "}
+            <strong className="text-foreground">18 km/h</strong> pour les bateaux
+            de plaisance de moins de 20 m. Ces limites sont fixées par l&apos;
+            article 8 du{" "}
             <a
-              href="https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000363059/"
+              href="https://www.vnf.fr/vnf/app/uploads/2025/10/RPP-n%C2%B0-2-Seine-%E2%80%93-Yonne-version-consolidee-au-14-octobre-2025.pdf"
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:text-foreground transition-colors"
             >
-              Arrêté du 22 novembre 1993 fixant le règlement particulier de
-              police de la navigation sur le réseau fluvial de la ville de Paris
+              règlement particulier de police de la navigation intérieure sur
+              l&apos;itinéraire Seine–Yonne
             </a>{" "}
-            (article 12 : vitesse limitée à 12 km/h dans la traversée de Paris){" "}
-            et vise à protéger les berges, les ouvrages d&apos;art et les autres
-            usagers de la voie d&apos;eau.
+            (version consolidée au 14 octobre 2025) et visent à protéger les
+            berges, les ouvrages d&apos;art et les autres usagers de la voie
+            d&apos;eau. En aval de Paris, la limite passe à 20 km/h : le site ne
+            compte que les excès commis dans Paris.
+          </p>
+          <p className="mt-2">
+            Le type AIS ne dit pas toujours si un petit bateau est commercial ou
+            de plaisance. Un bateau de moins de 20 m dont le type AIS ne déclare
+            pas d&apos;usage commercial (type inconnu, plaisance, voilier ou
+            « autre ») est traité comme un bateau de plaisance : ses excès ne
+            sont comptés qu&apos;au-delà de 18 km/h.
           </p>
         </section>
 
@@ -127,7 +137,7 @@ export default function AProposPage() {
             <strong className="text-foreground">Tous les bateaux qui
             émettent en AIS dans la zone</strong>, sans filtrage par compagnie :
             bateaux de commerce et péniches de fret, bateaux à passagers
-            (bateaux-mouches, vedettes touristiques), vedettes de service (VNF),
+            (bateaux de promenade, vedettes touristiques), vedettes de service (VNF),
             plaisanciers, péniches-logements en déplacement. Le site se
             contente d&apos;agréger ce que les transpondeurs émettent. Si un
             bateau apparaît souvent en tête du classement, c&apos;est qu&apos;il
@@ -165,7 +175,8 @@ export default function AProposPage() {
           <p className="mt-2">
             Le site n&apos;a pas vocation à désigner une catégorie d&apos;usagers
             plutôt qu&apos;une autre. Il publie des statistiques brutes sur la
-            base d&apos;une règle unique : 12 km/h pour tout le monde.
+            base des limites légales : 12 km/h, ou 18 km/h pour les bateaux de
+            plaisance de moins de 20 m.
           </p>
         </section>
 
@@ -348,10 +359,10 @@ export default function AProposPage() {
           <p className="mt-4">
             Voir aussi notre dossier :{" "}
             <Link
-              href="/dossiers/vitesse-bateaux-mouches"
+              href="/dossiers/vitesse-bateaux-promenade"
               className="underline hover:text-foreground transition-colors"
             >
-              à quelle vitesse vont les bateaux-mouches sur la {SITE.river} ?
+              à quelle vitesse vont les bateaux de promenade sur la {SITE.river} ?
             </Link>
           </p>
         </section>

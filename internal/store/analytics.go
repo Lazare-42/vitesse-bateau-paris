@@ -32,23 +32,26 @@ func (s *Store) RefreshBoatDays(ctx context.Context, from time.Time) error {
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO boat_days (mmsi, day, dir, secs, secs_over, secs_over15, secs_over20, kmh_secs)
 		SELECT mmsi, day, dir, SUM(w),
-		       COALESCE(SUM(w) FILTER (WHERE speed_knots > $2), 0),
+		       COALESCE(SUM(w) FILTER (WHERE speed_knots > lim), 0),
 		       COALESCE(SUM(w) FILTER (WHERE speed_knots * 1.852 > 15), 0),
 		       COALESCE(SUM(w) FILTER (WHERE speed_knots * 1.852 > 20), 0),
 		       SUM(w * speed_knots * 1.852)
 		FROM (
-		  SELECT mmsi, speed_knots,
+		  SELECT p.mmsi, speed_knots, `+s.vesselLimitSQL()+` AS lim,
 		         (received_at AT TIME ZONE 'Europe/Paris')::date AS day,
 		         CASE WHEN sin(radians(course)) < 0 THEN 'down' ELSE 'up' END AS dir,
 		         LEAST(
 		           -- The most recent ping cannot represent time in the future.
 		           EXTRACT(EPOCH FROM LEAD(received_at, 1, NOW()) OVER (
-		             PARTITION BY mmsi ORDER BY received_at, id
+		             PARTITION BY p.mmsi ORDER BY received_at, id
 		           ) - received_at),
+		           -- Storage is full-rate above the configured limit, 5-min below.
 		           CASE WHEN speed_knots > $2 THEN 60 ELSE 330 END
 		         ) AS w
-		  FROM positions
+		  FROM positions p
+		  LEFT JOIN vessels v ON v.mmsi = p.mmsi
 		  WHERE received_at >= ($1::date)::timestamp AT TIME ZONE 'Europe/Paris'
+		    AND `+s.zoneSQL("p.latitude", "p.longitude")+`
 		) s
 		WHERE w > 0
 		  AND speed_knots > 1 AND speed_knots < 30
@@ -57,6 +60,40 @@ func (s *Store) RefreshBoatDays(ctx context.Context, from time.Time) error {
 		return err
 	}
 	return tx.Commit()
+}
+
+// BoatDaysVersion identifies how boat_days is computed (legal zone and
+// per-vessel limits). When it changes, the table must be rebuilt.
+func (s *Store) BoatDaysVersion() string {
+	return fmt.Sprintf("v2 zone=%v limit=%g pleasure=%g", s.legalZone, s.speedLimitKnots, s.pleasureLimitKnots)
+}
+
+// ResetBoatDaysIfStale empties boat_days when it was built with another
+// BoatDaysVersion, so the next backfill rebuilds it. Returns true if reset.
+func (s *Store) ResetBoatDaysIfStale(ctx context.Context) (bool, error) {
+	want := s.BoatDaysVersion()
+	var have sql.NullString
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM meta WHERE key = 'boat_days_version'`).Scan(&have)
+	if err != nil && err != sql.ErrNoRows {
+		return false, err
+	}
+	if have.Valid && have.String == want {
+		return false, nil
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `TRUNCATE boat_days`); err != nil {
+		return false, err
+	}
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO meta (key, value) VALUES ('boat_days_version', $1)
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, want); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
 }
 
 // BoatDaysEmpty reports whether boat_days needs a full backfill.
