@@ -59,7 +59,7 @@ export default async function PlusRapidesPage() {
           Classement de tous les bateaux par leur vitesse maximale jamais
           enregistrée sur la {SITE.river} à {SITE.city}. Filtrez par type
           pour comparer des bateaux comparables : un semi-rigide de 7 m et un
-          bateau-mouche de 60 m n&apos;ont pas les mêmes capacités.
+          bateau à passagers de 60 m n&apos;ont pas les mêmes capacités.
         </p>
       </div>
 

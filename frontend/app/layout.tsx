@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     "AIS",
     `navigation fluviale ${SITE.city}`,
     `vitesse bateau ${SITE.river}`,
-    "bateaux-mouches",
+    "bateaux de promenade",
     "péniches",
     "VNF",
   ],

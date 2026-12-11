@@ -9,6 +9,14 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const nextConfig: NextConfig = {
   output: "standalone",
   ...(basePath ? { basePath } : {}),
+  // The pillar page used the "Bateaux-Mouches" trademark generically.
+  redirects: async () => [
+    {
+      source: "/dossiers/vitesse-bateaux-mouches",
+      destination: "/dossiers/vitesse-bateaux-promenade",
+      permanent: true,
+    },
+  ],
   rewrites: async () => [
     {
       source: "/api/:path*",

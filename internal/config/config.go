@@ -42,6 +42,9 @@ type AISConfig struct {
 	// LegalBBox, optional: only infractions starting inside this box are
 	// shown publicly (the area where the limit legally applies). Zero = BBox.
 	LegalBBox [4]float64 `toml:"legal_bbox"`
+	// PleasureLimitKnots, optional: higher limit for pleasure boats under 20 m
+	// (Paris: 18 km/h = 9.72 kn). Zero = same limit for everyone.
+	PleasureLimitKnots float64 `toml:"pleasure_limit_knots"`
 }
 
 type ServerConfig struct {

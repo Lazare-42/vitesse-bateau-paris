@@ -249,7 +249,7 @@ func (c *Client) handlePosition(ctx context.Context, msg *aisStreamMessage, ship
 
 	// Push live update to subscribed WS clients, regardless of DB-storage
 	// throttling. The map shouldn't have to wait for the 5-min subsample.
-	if c.hub != nil {
+	if c.hub != nil && c.store.InLegalZone(pos.Latitude, pos.Longitude) {
 		live := store.LivePosition{
 			MMSI:       pos.UserID,
 			VesselName: shipName,

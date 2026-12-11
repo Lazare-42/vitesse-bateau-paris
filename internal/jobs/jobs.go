@@ -45,6 +45,12 @@ func (r *Runner) Run(ctx context.Context) {
 }
 
 func (r *Runner) backfill(ctx context.Context) {
+	if reset, err := r.store.ResetBoatDaysIfStale(ctx); err != nil {
+		r.logger.Error("boat_days version check", "error", err)
+		return
+	} else if reset {
+		r.logger.Info("boat_days reset: zone or limits changed, rebuilding")
+	}
 	empty, err := r.store.BoatDaysEmpty(ctx)
 	if err != nil {
 		r.logger.Error("boat_days check", "error", err)
