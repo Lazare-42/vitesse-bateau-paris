@@ -26,7 +26,7 @@ const API_URL = process.env.API_URL || "http://localhost:8092";
 async function getStats() {
   try {
     const res = await fetch(`${API_URL}/api/stats`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) return null;
     return res.json();
@@ -50,7 +50,7 @@ async function getOffenders() {
 async function getInfractions() {
   try {
     const res = await fetch(`${API_URL}/api/infractions?since_hours=24&limit=500`, {
-      next: { revalidate: 30 },
+      cache: "no-store",
     });
     if (!res.ok) return [];
     return res.json();
